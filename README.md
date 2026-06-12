@@ -27,9 +27,7 @@ npm install
 npm run build          # bundle → dist/extension.cjs
 ```
 
-จากนั้นเลือกวิธีติดตั้ง 1 ใน 2:
-
-**ทางที่ 1 — package เป็น .vsix แล้วติดตั้ง (ใช้งานจริง)**
+จากนั้น package เป็น `.vsix` แล้วติดตั้ง:
 ```bash
 npm run package        # ได้ context-window-visibility-<version>.vsix
 code --install-extension context-window-visibility-*.vsix
@@ -37,10 +35,6 @@ code --install-extension context-window-visibility-*.vsix
 หรือใน VS Code: `Extensions` (Ctrl+Shift+X) → `···` → **Install from VSIX…**
 
 > หลังติดตั้ง: **Reload Window** (Ctrl+Shift+P → "Developer: Reload Window")
-
-**ทางที่ 2 — รันแบบ dev (ทดสอบ/แก้โค้ด)**
-- เปิดโฟลเดอร์นี้ใน VS Code → กด **F5** → เปิด Extension Development Host
-- เปิดโฟลเดอร์โปรเจกต์ที่เคยใช้ Claude Code ในหน้าต่างนั้น
 
 ## 🚀 Usage
 - มองมุม **ขวาล่าง** → เห็น `<icon> 42% · opus-4-8` · hover ดูรายละเอียด · คลิกเปิด panel
