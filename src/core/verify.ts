@@ -1,10 +1,9 @@
-// P1 verification — รัน buildReport กับข้อมูลจริง เทียบกับเลขที่ spike พิสูจน์ไว้
+// Core smoke test — รัน buildReport กับ session จริงในเครื่อง (ถ้ามี)
 // รัน: node src/core/verify.ts
+// (optional) ทดสอบ compaction: VERIFY_COMPACT_JSONL=<path .jsonl ที่เคย compact> node src/core/verify.ts
 import { join } from "node:path";
-import { homedir } from "node:os";
-import { buildReport, listSessions } from "./index.ts";
+import { buildReport, listSessions, findProjectDir } from "./index.ts";
 
-const root = join(homedir(), ".claude", "projects");
 let pass = 0;
 let fail = 0;
 function check(label: string, cond: boolean, detail: string) {
@@ -12,39 +11,50 @@ function check(label: string, cond: boolean, detail: string) {
   cond ? pass++ : fail++;
 }
 
-// --- session ของเราเอง (มี subagent, occupancy ~221k, 1M window) ---
-const oursDir = join(root, "c--Users-User-WorkSpace-Project-Context-window-visibility");
-const sessions = listSessions(oursDir);
-console.log("listSessions:", sessions.length, "session\n");
+// หา transcript ของโปรเจกต์ปัจจุบันอัตโนมัติ (ไม่ hardcode path/ชื่อใคร)
+const projectDir = findProjectDir(process.cwd());
+if (!projectDir) {
+  console.log("⚠️  ไม่พบ transcript ของโปรเจกต์นี้ใน ~/.claude/projects — ข้าม (รันในโปรเจกต์ที่เคยใช้ Claude Code)");
+  process.exit(0);
+}
 
-const ours = join(oursDir, sessions[0].sessionId + ".jsonl");
-const r = buildReport(ours);
-console.log("=== OUR SESSION ===");
-console.log(
-  `  ${r.current.model}  ${r.current.occupancy.toLocaleString()} / ${r.current.window.toLocaleString()} = ${r.current.percent.toFixed(1)}%`
-);
-console.log(`  peak=${r.peak.toLocaleString()}  timeline=${r.timeline.length} จุด`);
+const sessions = listSessions(projectDir);
+console.log(`listSessions: ${sessions.length} session`);
+if (!sessions.length) {
+  console.log("ไม่มี session ในโปรเจกต์นี้");
+  process.exit(0);
+}
+
+const r = buildReport(join(projectDir, sessions[0].sessionId + ".jsonl"));
+console.log("\n=== latest session ===");
+console.log(`  ${r.current.model}  ${r.current.occupancy.toLocaleString()} / ${r.current.window.toLocaleString()} = ${r.current.percent.toFixed(1)}%`);
+console.log(`  peak=${r.peak.toLocaleString()}  timeline=${r.timeline.length} pts  subagents=${r.subagents.length}  compactions=${r.compactions.length}`);
 for (const s of r.subagents) {
-  console.log(`  └─ ${s.agentType} [${s.model}] ${s.occupancy.toLocaleString()} (${s.percent.toFixed(1)}%) tool=${s.toolUseId}`);
+  console.log(`  └─ ${s.agentType} [${s.model}] ${s.occupancy.toLocaleString()} (${s.percent.toFixed(1)}%)`);
 }
 
-check("occupancy > 200k", r.current.occupancy > 200_000, `${r.current.occupancy.toLocaleString()}`);
-check("auto-detect 1M window", r.current.window === 1_000_000, `${r.current.window.toLocaleString()}`);
-check("timeline ≥ 100 จุด (ทำกราฟได้)", r.timeline.length >= 100, `${r.timeline.length}`);
-check("เจอ subagent ≥ 1", r.subagents.length >= 1, `${r.subagents.length} ตัว`);
-const haiku = r.subagents.find((s) => s.model.includes("haiku"));
-check("subagent ใช้คนละโมเดล (haiku) + window=200k", !!haiku && haiku.window === 200_000, haiku ? `${haiku.model} win=${haiku.window}` : "ไม่เจอ");
+// invariants ที่ต้องจริงกับทุก session (ไม่ผูกกับเลขเฉพาะของใคร)
+check("model เป็น string", typeof r.current.model === "string" && r.current.model.length > 0, r.current.model);
+check("occupancy ≥ 0", r.current.occupancy >= 0, `${r.current.occupancy}`);
+check("window > 0", r.current.window > 0, `${r.current.window.toLocaleString()}`);
+check("percent อยู่ในช่วง 0..100", r.current.percent >= 0 && r.current.percent <= 100, `${r.current.percent.toFixed(1)}%`);
+check("peak ≥ occupancy ปัจจุบัน", r.peak >= r.current.occupancy, `${r.peak.toLocaleString()}`);
+check("timeline เป็น array", Array.isArray(r.timeline), `${r.timeline.length} pts`);
+check("subagent percent อยู่ในช่วง", r.subagents.every((s) => s.percent >= 0 && s.percent <= 100), `${r.subagents.length} ตัว`);
 
-// --- session ที่เคย compact จริง (Sinthawee) ---
-console.log("\n=== COMPACTION TEST (Sinthawee) ===");
-const sinDir = join(root, "c--Users-User-Sinthawee");
-const sin = join(sinDir, "76f5a945-2cf8-4634-9a86-fb3365119fb8.jsonl");
-const r2 = buildReport(sin);
-for (const c of r2.compactions) {
-  console.log(`  compact @turn${c.turnIndex} trigger=${c.trigger} ${c.preTokens.toLocaleString()} → ${c.postTokens.toLocaleString()}`);
+// compaction test — optional (ชี้ไฟล์ที่เคย compact ผ่าน env var)
+const compactFile = process.env.VERIFY_COMPACT_JSONL;
+if (compactFile) {
+  const r2 = buildReport(compactFile);
+  console.log(`\n=== compaction test (${compactFile}) ===`);
+  for (const c of r2.compactions) {
+    console.log(`  compact @turn${c.turnIndex} trigger=${c.trigger} ${c.preTokens.toLocaleString()} → ${c.postTokens.toLocaleString()}`);
+  }
+  check("detect compaction ≥ 1", r2.compactions.length >= 1, `${r2.compactions.length} ครั้ง`);
+  check("preTokens > postTokens (context หดจริง)", r2.compactions.some((c) => c.preTokens > c.postTokens), "ok");
+} else {
+  console.log("\n(ข้าม compaction test — ตั้ง env VERIFY_COMPACT_JSONL=<path .jsonl ที่เคย compact> เพื่อทดสอบ)");
 }
-check("detect compaction ≥ 1", r2.compactions.length >= 1, `${r2.compactions.length} ครั้ง`);
-check("compaction มี preTokens > postTokens", r2.compactions.some((c) => c.preTokens > c.postTokens), "context หดจริง");
 
-console.log(`\n${fail === 0 ? "🎉 PASS" : "⚠️  FAIL"} — ผ่าน ${pass} / ${pass + fail}`);
+console.log(`\n${fail === 0 ? "🎉 PASS" : "⚠️ FAIL"} — ผ่าน ${pass} / ${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);

@@ -7,8 +7,7 @@ export function projectsRoot(): string {
 }
 
 // workspace path → project slug (กฎ Claude Code: แทน non-alphanumeric ด้วย '-')
-// เช่น  c:\Users\User\WorkSpace\Project\Context-window-visibility
-//   →   c--Users-User-WorkSpace-Project-Context-window-visibility
+// เช่น  C:\path\to\MyProject  →  C--path-to-MyProject
 export function pathToSlug(p: string): string {
   return p.replace(/[^a-zA-Z0-9]/g, "-");
 }
