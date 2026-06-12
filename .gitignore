@@ -1,0 +1,27 @@
+# ===== dependencies / build artifacts =====
+node_modules/
+dist/
+*.vsix
+build-icons/out/
+
+# ===== secrets / privacy (ห้าม commit เด็ดขาด) =====
+.env
+.env.*
+*.pem
+*.key
+# transcript ของ Claude Code อาจมีข้อมูลอ่อนไหว — ห้ามขึ้น repo
+*.jsonl
+
+# ===== internal docs (เก็บ local ไม่แชร์) =====
+# commit เฉพาะ README.md — docs PM/design อื่นไม่ขึ้น GitHub
+*.md
+!README.md
+
+# ===== PM / dev artifacts (ไม่เกี่ยวกับการรัน extension) =====
+spike/
+.claude/
+
+# ===== OS / editor =====
+.DS_Store
+Thumbs.db
+*.log

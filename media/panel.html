@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${cspSource}; style-src ${cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="${uplotCss}" />
+  <link rel="stylesheet" href="${panelCss}" />
+  <title>Context Window</title>
+</head>
+<body>
+  <header class="pxhead">
+    <div class="sprite" id="sprite" aria-hidden="true"></div>
+    <h3>Context Window</h3>
+  </header>
+
+  <section class="gauge">
+    <div class="gauge-head">
+      <span><span class="gauge-model" id="model">—</span> <small id="session"></small></span>
+      <span class="gauge-pct" id="pct">—</span>
+    </div>
+    <div class="track">
+      <div class="bar" id="bar"></div>
+      <div class="tick t75" title="75% warn"></div>
+      <div class="tick t90" title="90% error"></div>
+    </div>
+    <div class="gauge-sub" id="gaugeSub">รอข้อมูล…</div>
+    <div class="meta">
+      <span>peak <b id="peak">—</b></span>
+      <span>turns <b id="turns">—</b></span>
+      <span>compactions <b id="ncompact">—</b></span>
+      <span>subagents <b id="nsub">—</b></span>
+    </div>
+  </section>
+
+  <h4>ประวัติ context (timeline)</h4>
+  <div id="chartWrap">
+    <div id="chart"></div>
+    <div class="empty" id="chartEmpty" hidden>ยังไม่มีข้อมูล timeline</div>
+  </div>
+  <div class="legend-row">
+    <span class="chip"><span class="swatch" style="background:var(--ok)"></span> occupancy (tokens)</span>
+    <span class="chip"><span class="swatch line"></span> compact</span>
+  </div>
+
+  <h4>Subagents</h4>
+  <div class="subs" id="subs"><div class="empty">ไม่มี subagent</div></div>
+
+  <script nonce="${nonce}" src="${uplotJs}"></script>
+  <script nonce="${nonce}" src="${mainJs}"></script>
+</body>
+</html>

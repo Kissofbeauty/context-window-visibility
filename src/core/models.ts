@@ -1,0 +1,25 @@
+// map model → context window (R6: ต้องครอบทุกโมเดล)
+
+const BASE: Record<string, number> = {
+  "claude-opus-4-8": 200_000,
+  "claude-sonnet-4-6": 200_000,
+  "claude-haiku-4-5-20251001": 200_000,
+};
+const DEFAULT_WINDOW = 200_000;
+
+// โมเดลที่รองรับโหมด [1m]
+const ONE_MILLION_CAPABLE = new Set(["claude-opus-4-8", "claude-sonnet-4-6"]);
+
+export function baseWindow(model: string): number {
+  return BASE[model] ?? DEFAULT_WINDOW;
+}
+
+// effective window: heuristic จาก plan gotcha #3 — ยังไม่เจอ field ตรง ๆ
+// ถ้า occupancy เกิน base และโมเดลรองรับ 1M → ถือว่าเปิดโหมด 1M
+export function effectiveWindow(model: string, occupancy: number): number {
+  const base = baseWindow(model);
+  if (occupancy > base && ONE_MILLION_CAPABLE.has(model)) {
+    return 1_000_000;
+  }
+  return base;
+}

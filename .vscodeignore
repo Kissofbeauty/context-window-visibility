@@ -1,0 +1,15 @@
+src/**
+spike/**
+node_modules/**
+test/**
+spike/**
+build-icons/**
+.claude/**
+**/*.ts
+**/*.map
+esbuild.js
+tsconfig.json
+*.md
+!README.md
+!dist/**
+!media/**

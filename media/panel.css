@@ -1,0 +1,109 @@
+:root {
+  --cl-accent: #D97757; /* ส้ม Claude (terracotta) */
+  --warn: var(--vscode-charts-yellow, #cca700);
+  --error: var(--vscode-charts-red, #f14c4c);
+  --ok: var(--cl-accent); /* หลอด/bar + sprite = ส้ม แทนฟ้า */
+  --muted: var(--vscode-descriptionForeground, #888);
+  --vscode-charts-blue: var(--cl-accent); /* กราฟ uPlot อ่านตัวนี้ → เส้นกราฟส้ม */
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size, 13px);
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+  padding: 14px;
+  margin: 0;
+}
+
+h3 { margin: 0; font-size: 14px; }
+h4 { margin: 18px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+small { color: var(--muted); }
+
+/* ---- gauge ---- */
+.gauge { margin-bottom: 8px; }
+.gauge-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 8px; margin-bottom: 6px;
+}
+.gauge-model { font-weight: 600; }
+.gauge-pct { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cl-accent); }
+.gauge-pct.warn { color: var(--warn); }
+.gauge-pct.error { color: var(--error); }
+.gauge-sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.track {
+  background: var(--vscode-progressBar-background, #8883);
+  border-radius: 6px; height: 12px; overflow: hidden; position: relative;
+  outline: 1px solid var(--vscode-panel-border, transparent);
+}
+.bar {
+  height: 100%; border-radius: 6px; width: 0;
+  background: var(--ok);
+  transition: width .35s ease, background-color .25s;
+}
+.bar.warn { background: var(--warn); }
+.bar.error { background: var(--error); }
+/* threshold ticks at 75% & 90% */
+.tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--vscode-foreground); opacity: .35; }
+.tick.t75 { left: 75%; }
+.tick.t90 { left: 90%; }
+
+.meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.meta b { color: var(--vscode-foreground); font-variant-numeric: tabular-nums; }
+
+/* ---- chart ---- */
+#chart { width: 100%; margin-top: 4px; }
+.u-legend { font-size: 11px; }
+.empty { color: var(--muted); font-style: italic; padding: 24px 0; text-align: center; }
+
+/* compaction legend chip */
+.legend-row { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.swatch.line { width: 12px; height: 0; border-top: 2px dashed var(--error); border-radius: 0; }
+
+/* ---- subagents ---- */
+.subs { margin-top: 4px; }
+.sub {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 10px;
+  align-items: center; padding: 8px 0;
+  border-top: 1px solid var(--vscode-panel-border, #8883);
+}
+.sub:first-child { border-top: none; }
+.sub-name { font-weight: 600; }
+.sub-name .tree { color: var(--muted); font-weight: 400; }
+.sub-model { font-size: 11px; color: var(--muted); }
+.sub-desc { font-size: 11px; color: var(--muted); grid-column: 1 / -1; margin-top: -2px; }
+.sub-figs { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; }
+.sub-pct { font-weight: 700; }
+.sub-pct.warn { color: var(--warn); }
+.sub-pct.error { color: var(--error); }
+.sub-track { grid-column: 1 / -1; height: 6px; }
+.sub-track .bar { height: 6px; }
+
+/* ---- pixel sprite header ---- */
+.pxhead { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pxhead h3 { margin: 0; }
+.sprite {
+  display: grid;
+  grid-template-columns: repeat(11, 3px);
+  grid-auto-rows: 3px;
+  width: 33px;
+  flex: 0 0 auto;
+  animation: sprite-bob 0.96s steps(2, end) infinite;
+}
+.sprite i { width: 3px; height: 3px; display: block; }
+.sprite i.on { background: var(--ok); }
+.sprite.warn i.on { background: var(--warn); }
+.sprite.error i.on { background: var(--error); }
+.sprite.error { animation-duration: 0.5s; } /* ใกล้เต็ม = ขยับเร็วขึ้น (ตื่นเต้น) */
+@keyframes sprite-bob {
+  0%   { transform: translateY(0); }
+  100% { transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sprite { animation: none; }
+}

@@ -1,0 +1,59 @@
+{
+  "name": "context-window-visibility",
+  "publisher": "local",
+  "displayName": "Context Window Visibility",
+  "description": "มองเห็นการใช้ context window ของ Claude Code — % ที่ใช้, จุด compact, subagent tree",
+  "version": "0.0.1",
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "contextWindow.openPanel",
+        "title": "Context Window: เปิด Panel"
+      },
+      {
+        "command": "contextWindow.selectSession",
+        "title": "Context Window: เลือก Session"
+      },
+      {
+        "command": "contextWindow.refresh",
+        "title": "Context Window: Refresh"
+      }
+    ],
+    "icons": {
+      "ctx-claude": {
+        "description": "Context Window icon",
+        "default": {
+          "fontPath": "./media/ctx-claude-icon.woff",
+          "fontCharacter": "\\EA01"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "verify:core": "node src/core/verify.ts",
+    "build": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "uplot": "^1.6.32"
+  }
+}
