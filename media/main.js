@@ -73,15 +73,20 @@
     $("model").textContent = c.model || "—";
     $("session").textContent = report.title || (report.sessionId ? "· " + report.sessionId.slice(0, 8) : "");
 
+    // estimated = เพิ่ง compact ยังไม่มีเทิร์นใหม่ (core ใช้ postTokens จาก compactMetadata)
+    // → ใส่ ~ นำหน้าให้รู้ว่าเป็นค่าประมาณ
+    const approx = c.estimated ? "~" : "";
+
     const pct = $("pct");
-    pct.textContent = c.percent.toFixed(1) + "%";
+    pct.textContent = approx + c.percent.toFixed(1) + "%";
     pct.className = "gauge-pct " + sev;
 
     const bar = $("bar");
     bar.style.width = Math.min(100, Math.max(0, c.percent)) + "%";
     bar.className = "bar " + sev;
 
-    $("gaugeSub").textContent = fmt(c.occupancy) + " / " + fmt(c.window) + " tokens";
+    $("gaugeSub").textContent = approx + fmt(c.occupancy) + " / " + fmt(c.window) + " tokens" +
+      (c.estimated ? " (ประมาณหลัง compact)" : "");
     $("peak").textContent = fmt(report.peak);
     $("turns").textContent = String(report.timeline.length);
     $("ncompact").textContent = String(report.compactions.length);

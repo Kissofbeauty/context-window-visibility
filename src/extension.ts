@@ -86,13 +86,17 @@ function refresh() {
   latestReport = report;
   log(`refresh: ${activeSessionId} → ${report.current.occupancy} / ${report.current.window} (${report.current.percent.toFixed(1)}%)`);
 
-  const { percent, model, occupancy, window } = report.current;
+  const { percent, model, occupancy, window, estimated } = report.current;
   const shortModel = model.replace("claude-", "").replace(/-\d{8}$/, "");
-  statusBar.text = `$(ctx-claude) ${percent.toFixed(0)}% · ${shortModel}`;
+  // estimated = เพิ่ง compact ยังไม่มีเทิร์นใหม่ → ค่าจาก compactMetadata.postTokens (ประมาณ)
+  // แสดง ~ นำหน้าให้ user รู้ว่าไม่ใช่ค่าวัดจริงจากเทิร์น assistant
+  const approx = estimated ? "~" : "";
+  statusBar.text = `$(ctx-claude) ${approx}${percent.toFixed(0)}% · ${shortModel}`;
   statusBar.tooltip = new vscode.MarkdownString(
     `**${report.title || "Context Window Visibility"}**\n\n` +
       `- session: \`${activeSessionId}\`${pinnedSession ? " (pinned)" : ""}\n` +
-      `- ${occupancy.toLocaleString()} / ${window.toLocaleString()} tokens (**${percent.toFixed(1)}%**)\n` +
+      `- ${approx}${occupancy.toLocaleString()} / ${window.toLocaleString()} tokens (**${approx}${percent.toFixed(1)}%**)` +
+      `${estimated ? " — _ค่าประมาณหลัง compact (ยังไม่มีเทิร์นใหม่)_" : ""}\n` +
       `- peak: ${report.peak.toLocaleString()}\n` +
       `- compactions: ${report.compactions.length}\n` +
       `- subagents: ${report.subagents.length}\n\n` +

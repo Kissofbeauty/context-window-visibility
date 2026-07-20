@@ -12,6 +12,9 @@ export interface UsageStats {
   occupancy: number; // input + cache_creation + cache_read
   window: number;
   percent: number;
+  // true = ค่าประมาณ (เพิ่ง compact ยังไม่มีเทิร์นใหม่ → ใช้ postTokens จาก compactMetadata แทน)
+  // UI ควรแสดงให้รู้ว่าเป็นค่าประมาณ เช่น ใส่ ~ นำหน้า
+  estimated?: boolean;
 }
 
 export interface TimelinePoint {
