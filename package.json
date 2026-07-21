@@ -3,7 +3,7 @@
   "publisher": "local",
   "displayName": "Context Window Visibility",
   "description": "มองเห็นการใช้ context window ของ Claude Code — % ที่ใช้, จุด compact, subagent tree",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "type": "module",
   "main": "./dist/extension.cjs",
   "engines": {
