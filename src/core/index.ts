@@ -8,7 +8,8 @@ import type {
 } from "./types.ts";
 import { parseSession, assistantTurns, sessionTitle, readSessionTitle } from "./transcript.ts";
 import { occupancy } from "./occupancy.ts";
-import { effectiveWindow } from "./models.ts";
+import { effectiveWindow, isOneMillionConfigured } from "./models.ts";
+import { readConfiguredModel } from "./settings.ts";
 import { findCompactions, detectCompactions } from "./compaction.ts";
 import { readSubagents } from "./subagents.ts";
 
@@ -50,7 +51,8 @@ export function listSessions(projectDir: string): SessionMeta[] {
 }
 
 // แกนหลัก: อ่าน 1 session → รายงานครบ (%, timeline, compact, subagents)
-export function buildReport(jsonlPath: string): SessionReport {
+// opts.homeDir: inject home สำหรับเทส (ส่งต่อให้ settings chain — ดู settings.ts)
+export function buildReport(jsonlPath: string, opts?: { homeDir?: string }): SessionReport {
   const entries = parseSession(jsonlPath);
   const turns = assistantTurns(entries);
   const sessionId = basename(jsonlPath).replace(".jsonl", "");
@@ -73,7 +75,20 @@ export function buildReport(jsonlPath: string): SessionReport {
   // "หรือ" compactMetadata.preTokens เคยเกิน base (กรณี resume มาหลัง compact จน timeline ไม่เหลือค่าสูง)
   const maxSignal = compactions.reduce((m, c) => Math.max(m, c.preTokens), peak);
   const last = turns[turns.length - 1];
-  const window = last ? effectiveWindow(last.model, maxSignal) : 200_000;
+
+  // โหมด 1M ไม่มีใน transcript — อ่านจาก settings chain แทน (bug จริง: session 1M ที่
+  // occupancy ไม่เคยทะลุ 200k ถูกคิด % กับ 200k เช่น 174k โชว์ 87% ทั้งที่จริง ~17% ของ 1M)
+  // หา workspace path จาก field `cwd` ของ entry ล่าสุดที่มี → เรียก settings chain
+  // config บอก 1M ให้ชนะ · config ไม่บอก/อ่านไม่ได้ → heuristic sticky เดิมทำงานตามปกติ
+  let cwd: string | null = null;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const c = entries[i]?.cwd;
+    if (typeof c === "string" && c) { cwd = c; break; }
+  }
+  const configured = cwd ? readConfiguredModel(cwd, opts?.homeDir) : null;
+  const window = last
+    ? (isOneMillionConfigured(configured, last.model) ? 1_000_000 : effectiveWindow(last.model, maxSignal))
+    : 200_000;
 
   // "current" ค้างค่าเก่าหลัง compact: ถ้า boundary ล่าสุดอยู่หลัง assistant turn สุดท้าย
   // (เพิ่ง compact ยังไม่มีเทิร์นใหม่ → turnIndex === turns.length ตาม convention ใน compaction.ts)
