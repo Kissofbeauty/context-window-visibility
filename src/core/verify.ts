@@ -148,6 +148,60 @@ try {
   const f9 = listSessions(tmp);
   check("F9 listSessions ไม่ throw + คืน array", Array.isArray(f9), `${f9.length} รายการ`);
   check("F9 listSessions บน dir ที่ไม่มีอยู่ → []", listSessions(join(tmp, "no-such-dir")).length === 0, "[]");
+
+  // ---------- F10–F13: โหมด 1M จาก settings chain (สังเคราะห์ทั้งหมด) ----------
+  // workspace ปลอมใน tmpdir + entry ใส่ field `cwd` ชี้ไปที่นั่น · inject homeDir เป็น dir
+  // ว่าง (ไม่มี .claude) กันเทสไปอ่าน ~/.claude/settings.json จริงของ user → deterministic ทุกเครื่อง
+  const fakeHome = join(tmp, "fake-home");
+  mkdirSync(fakeHome);
+  const home = { homeDir: fakeHome };
+  function workspace(name: string, settings?: string, settingsLocal?: string): string {
+    const ws = join(tmp, name);
+    mkdirSync(join(ws, ".claude"), { recursive: true });
+    if (settings !== undefined) writeFileSync(join(ws, ".claude", "settings.json"), settings, "utf-8");
+    if (settingsLocal !== undefined) writeFileSync(join(ws, ".claude", "settings.local.json"), settingsLocal, "utf-8");
+    return ws;
+  }
+  const asstAt = (cwd: string, uuid: string, id: string, model: string, occ: number): any => ({ ...asst(uuid, id, model, occ), cwd });
+
+  // F10: settings มี full id `claude-fable-5[1m]` + ทุกเทิร์นต่ำกว่า 200k → config ชนะ = window 1M
+  //      (เคส bug จริง: 174k เคยโชว์ ~87% ของ 200k ทั้งที่จริง ~17% ของ 1M)
+  const ws10 = workspace("ws10", JSON.stringify({ model: "claude-fable-5[1m]" }));
+  const f10 = buildReport(fixture("f10", [
+    asstAt(ws10, "u1", "m1", "claude-fable-5", 100_000),
+    asstAt(ws10, "u2", "m2", "claude-fable-5", 174_175),
+  ]), home);
+  check("F10 config full id [1m] → window 1M", f10.current.window === 1_000_000, `${f10.current.window.toLocaleString()}`);
+  check("F10 percent คิดกับ 1M (~17.4%)", Math.abs(f10.current.percent - 17.4175) < 0.01, `${f10.current.percent.toFixed(1)}%`);
+
+  // F10b: settings เป็น alias `fable[1m]` → เข้ากับ claude-fable-5 (contain + 1M-capable) = 1M
+  const ws10b = workspace("ws10b", JSON.stringify({ model: "fable[1m]" }));
+  const f10b = buildReport(fixture("f10b", [asstAt(ws10b, "u1", "m1", "claude-fable-5", 150_000)]), home);
+  check("F10b config alias [1m] → window 1M", f10b.current.window === 1_000_000, `${f10b.current.window.toLocaleString()}`);
+
+  // F11: settings มี model ปกติ (ไม่มี [1m]) → window คง 200k
+  const ws11 = workspace("ws11", JSON.stringify({ model: "claude-fable-5" }));
+  const f11 = buildReport(fixture("f11", [asstAt(ws11, "u1", "m1", "claude-fable-5", 150_000)]), home);
+  check("F11 config ไม่มี [1m] → window 200k", f11.current.window === 200_000, `${f11.current.window.toLocaleString()}`);
+
+  // F12: settings เสีย (JSON parse ไม่ได้) → ข้ามทั้ง chain ไม่ throw → fallback heuristic sticky เดิม
+  //      (peak 250k > base + โมเดล 1M-capable → 1M แม้เทิร์นล่าสุดตกลงมา 100k)
+  const ws12 = workspace("ws12", "{ broken json !!!");
+  const f12 = buildReport(fixture("f12", [
+    asstAt(ws12, "u1", "m1", "claude-fable-5", 250_000),
+    asstAt(ws12, "u2", "m2", "claude-fable-5", 100_000),
+  ]), home);
+  check("F12 settings เสีย → heuristic sticky ยังทำงาน (1M)", f12.current.window === 1_000_000, `${f12.current.window.toLocaleString()}`);
+
+  // F12b: ไม่มี settings เลย + ไม่เคยเกิน base → พฤติกรรมเดิม = 200k
+  const ws12b = workspace("ws12b");
+  const f12b = buildReport(fixture("f12b", [asstAt(ws12b, "u1", "m1", "claude-fable-5", 150_000)]), home);
+  check("F12b ไม่มี settings → fallback เดิม (200k)", f12b.current.window === 200_000, `${f12b.current.window.toLocaleString()}`);
+
+  // F13: settings.local.json (ไม่มี [1m]) ต้อง override settings.json (มี [1m]) → 200k (พิสูจน์ priority)
+  const ws13 = workspace("ws13", JSON.stringify({ model: "claude-fable-5[1m]" }), JSON.stringify({ model: "claude-fable-5" }));
+  const f13 = buildReport(fixture("f13", [asstAt(ws13, "u1", "m1", "claude-fable-5", 150_000)]), home);
+  check("F13 settings.local override settings → 200k", f13.current.window === 200_000, `${f13.current.window.toLocaleString()}`);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
